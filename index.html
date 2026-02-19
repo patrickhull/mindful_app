@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mindful Journey — Learn to Meditate</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #f5f0eb;
+      --surface:   #fffdf9;
+      --border:    #e4ddd5;
+      --text:      #2d2926;
+      --muted:     #7a6f66;
+      --accent:    #5c8a72;
+      --accent-lt: #e8f4ee;
+      --warn:      #b06040;
+      --gold:      #c8a84b;
+      --radius:    14px;
+      --shadow:    0 2px 16px rgba(0,0,0,.08);
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    /* ── Layout ── */
+    #app { min-height: 100vh; display: flex; flex-direction: column; }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    header h1 { font-size: 1.25rem; font-weight: normal; color: var(--accent); }
+    header .subtitle { font-size: .85rem; color: var(--muted); font-style: italic; }
+    #back-btn {
+      display: none;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: .35rem .8rem;
+      cursor: pointer;
+      font-size: .85rem;
+      color: var(--muted);
+    }
+    #back-btn:hover { background: var(--bg); }
+
+    main { flex: 1; padding: 2rem 1.5rem; max-width: 760px; width: 100%; margin: 0 auto; }
+
+    /* ── Screen switching ── */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ── Dashboard ── */
+    .dashboard-hero {
+      text-align: center;
+      padding: 2rem 1rem 2.5rem;
+    }
+    .dashboard-hero h2 { font-size: 1.9rem; margin-bottom: .5rem; }
+    .dashboard-hero p { color: var(--muted); max-width: 480px; margin: 0 auto; }
+
+    .progress-bar-wrap {
+      background: var(--border);
+      border-radius: 99px;
+      height: 8px;
+      margin: 1.5rem auto;
+      max-width: 320px;
+    }
+    .progress-bar-fill {
+      background: var(--accent);
+      height: 100%;
+      border-radius: 99px;
+      transition: width .6s ease;
+    }
+    .progress-label { font-size: .85rem; color: var(--muted); }
+
+    .sessions-grid {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .session-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      cursor: pointer;
+      transition: box-shadow .2s, transform .2s;
+      position: relative;
+    }
+    .session-card:hover:not(.locked) { box-shadow: var(--shadow); transform: translateY(-1px); }
+    .session-card.locked { opacity: .55; cursor: not-allowed; }
+    .session-card.completed { border-color: var(--accent); background: var(--accent-lt); }
+
+    .session-num {
+      min-width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .9rem;
+      color: var(--muted);
+      font-style: italic;
+      flex-shrink: 0;
+    }
+    .session-card.completed .session-num { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .session-card.active-next .session-num { background: var(--accent-lt); border-color: var(--accent); color: var(--accent); }
+
+    .session-info h3 { font-size: 1rem; font-weight: normal; margin-bottom: .2rem; }
+    .session-info p { font-size: .85rem; color: var(--muted); font-style: italic; }
+
+    .session-badge {
+      margin-left: auto;
+      font-size: .8rem;
+      padding: .2rem .65rem;
+      border-radius: 99px;
+      flex-shrink: 0;
+    }
+    .session-card.completed .session-badge { background: var(--accent); color: #fff; }
+    .session-card.locked .session-badge { background: var(--border); color: var(--muted); }
+    .session-card.active-next .session-badge { background: var(--accent-lt); color: var(--accent); border: 1px solid var(--accent); }
+
+    /* ── Session view ── */
+    .session-header { margin-bottom: 2rem; }
+    .session-header .session-tag {
+      font-size: .8rem;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--accent);
+      margin-bottom: .5rem;
+    }
+    .session-header h2 { font-size: 1.7rem; margin-bottom: .4rem; }
+    .session-header .meta { font-size: .85rem; color: var(--muted); font-style: italic; }
+
+    .lesson-content {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+    }
+    .lesson-content h3 { font-size: 1rem; color: var(--accent); margin: 1.5rem 0 .5rem; }
+    .lesson-content h3:first-child { margin-top: 0; }
+    .lesson-content p { margin-bottom: 1rem; color: #3d3530; }
+    .lesson-content ul { margin: 0 0 1rem 1.4rem; }
+    .lesson-content li { margin-bottom: .4rem; color: #3d3530; }
+    .lesson-content blockquote {
+      border-left: 3px solid var(--accent);
+      margin: 1rem 0;
+      padding: .5rem 1rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .practice-card {
+      background: #2d3a35;
+      color: #e8f0ec;
+      border-radius: var(--radius);
+      padding: 2rem;
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+    .practice-card h3 { font-size: 1rem; letter-spacing: .05em; margin-bottom: .4rem; color: #a8cbb8; }
+    .practice-card .duration { font-size: .85rem; color: #7aab90; margin-bottom: 1.5rem; }
+
+    /* Breathing orb */
+    .breath-orb-wrap { position: relative; width: 140px; height: 140px; margin: 0 auto 1.5rem; }
+    .breath-orb {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 38%, #7abf96, #3a7a5a);
+      box-shadow: 0 0 0 0 rgba(122,191,150,.4);
+      transition: transform .05s linear;
+    }
+    .breath-orb.breathing-in {
+      animation: breathe-in var(--inhale-dur, 4s) ease-in-out forwards;
+    }
+    .breath-orb.breathing-out {
+      animation: breathe-out var(--exhale-dur, 6s) ease-in-out forwards;
+    }
+    .breath-orb.breathing-hold {
+      animation: hold-pulse 1s ease-in-out infinite;
+    }
+    @keyframes breathe-in {
+      from { transform: scale(1); box-shadow: 0 0 0 0 rgba(122,191,150,.4); }
+      to   { transform: scale(1.45); box-shadow: 0 0 40px 10px rgba(122,191,150,.25); }
+    }
+    @keyframes breathe-out {
+      from { transform: scale(1.45); box-shadow: 0 0 40px 10px rgba(122,191,150,.25); }
+      to   { transform: scale(1); box-shadow: 0 0 0 0 rgba(122,191,150,.4); }
+    }
+    @keyframes hold-pulse {
+      0%,100% { box-shadow: 0 0 20px 4px rgba(122,191,150,.3); }
+      50%      { box-shadow: 0 0 30px 8px rgba(122,191,150,.5); }
+    }
+
+    .breath-label {
+      font-size: 1.1rem;
+      color: #c8e8d8;
+      min-height: 1.7rem;
+      margin-bottom: .3rem;
+    }
+    .breath-count { font-size: .8rem; color: #7aab90; margin-bottom: 1.5rem; }
+
+    .timer-display {
+      font-size: 2.5rem;
+      letter-spacing: .05em;
+      color: #e8f0ec;
+      margin-bottom: 1.5rem;
+      font-family: monospace;
+    }
+
+    .practice-instruction {
+      font-size: .9rem;
+      color: #a8cbb8;
+      line-height: 1.6;
+      margin-bottom: 1.5rem;
+      font-style: italic;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-block;
+      padding: .75rem 2rem;
+      border-radius: 99px;
+      border: none;
+      cursor: pointer;
+      font-size: .95rem;
+      font-family: inherit;
+      transition: opacity .15s, transform .15s;
+    }
+    .btn:hover { opacity: .88; transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-dark { background: #7abf96; color: #1a2e24; }
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid var(--border);
+      color: var(--muted);
+    }
+    .btn-gold { background: var(--gold); color: #2d2000; }
+
+    .btn-row { display: flex; gap: .75rem; flex-wrap: wrap; justify-content: center; margin-top: 1rem; }
+
+    /* Completion screen */
+    .completion-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2.5rem 2rem;
+      text-align: center;
+    }
+    .completion-card .medal { font-size: 3rem; margin-bottom: .5rem; }
+    .completion-card h3 { font-size: 1.4rem; margin-bottom: .75rem; }
+    .completion-card p { color: var(--muted); margin-bottom: 1.5rem; }
+
+    /* Course complete */
+    .course-complete {
+      text-align: center;
+      padding: 3rem 1rem;
+    }
+    .course-complete .trophy { font-size: 4rem; margin-bottom: 1rem; }
+    .course-complete h2 { font-size: 2rem; margin-bottom: .75rem; }
+    .course-complete p { color: var(--muted); max-width: 440px; margin: 0 auto 1.5rem; }
+
+    /* ── Responsive ── */
+    @media (max-width: 500px) {
+      main { padding: 1.5rem 1rem; }
+      .lesson-content { padding: 1.25rem; }
+      .practice-card { padding: 1.5rem 1rem; }
+      .dashboard-hero h2 { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="back-btn" onclick="showDashboard()">← All sessions</button>
+    <div>
+      <h1>Mindful Journey</h1>
+      <div class="subtitle">A 10-session introduction to meditation</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ── Dashboard ── -->
+    <div id="screen-dashboard" class="screen active">
+      <div class="dashboard-hero">
+        <h2>Learn to Meditate</h2>
+        <p>Ten guided sessions that take you from complete beginner to a steady daily practice — one step at a time.</p>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+        </div>
+        <div class="progress-label" id="progress-label">0 of 10 sessions complete</div>
+      </div>
+      <div class="sessions-grid" id="sessions-grid"></div>
+    </div>
+
+    <!-- ── Session ── -->
+    <div id="screen-session" class="screen">
+      <div class="session-header">
+        <div class="session-tag" id="s-tag"></div>
+        <h2 id="s-title"></h2>
+        <div class="meta" id="s-meta"></div>
+      </div>
+
+      <!-- Phase: lesson -->
+      <div id="phase-lesson">
+        <div class="lesson-content" id="s-lesson"></div>
+        <div style="text-align:center">
+          <button class="btn btn-primary" onclick="startPractice()">Begin Practice ›</button>
+        </div>
+      </div>
+
+      <!-- Phase: practice -->
+      <div id="phase-practice" style="display:none">
+        <div class="practice-card">
+          <h3>Guided Practice</h3>
+          <div class="duration" id="p-duration"></div>
+
+          <div class="breath-orb-wrap">
+            <div class="breath-orb" id="breath-orb"></div>
+          </div>
+          <div class="breath-label" id="breath-label"></div>
+          <div class="breath-count" id="breath-count"></div>
+
+          <div class="timer-display" id="timer-display">--:--</div>
+          <div class="practice-instruction" id="p-instruction"></div>
+
+          <div class="btn-row">
+            <button class="btn btn-dark" id="practice-btn" onclick="togglePractice()">Start</button>
+            <button class="btn btn-outline" onclick="skipPractice()">Skip to finish</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase: complete -->
+      <div id="phase-complete" style="display:none">
+        <div class="completion-card">
+          <div class="medal" id="complete-medal"></div>
+          <h3 id="complete-title"></h3>
+          <p id="complete-body"></p>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="next-session-btn" onclick="goNext()">Next session ›</button>
+            <button class="btn btn-outline" onclick="showDashboard()">Back to course</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Course complete ── -->
+    <div id="screen-done" class="screen">
+      <div class="course-complete">
+        <div class="trophy">🏅</div>
+        <h2>You've completed the course!</h2>
+        <p>You've built a real foundation for a lifelong meditation practice. The journey continues — every breath is a new beginning.</p>
+        <button class="btn btn-gold" onclick="resetCourse()">Restart from the beginning</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ── Course Data ──────────────────────────────────────────────
+const SESSIONS = [
+  {
+    title: "What Is Meditation?",
+    tagline: "Clearing up the myths and setting expectations",
+    duration: 5,
+    breathPattern: { inhale: 4, hold: 0, exhale: 4, label: "Equal breathing — 4 counts in, 4 counts out" },
+    medal: "🌱",
+    completionTitle: "A seed has been planted.",
+    completionBody: "You've taken the first step. Most people never do. Be proud of that.",
+    lesson: `
+      <h3>What meditation is — and isn't</h3>
+      <p>Many people think meditation means emptying the mind completely, sitting in perfect stillness, or reaching some mystical altered state. None of that is true.</p>
+      <p>Meditation is simply the practice of <em>paying attention on purpose</em>. That's it. You choose something to focus on — usually the breath — and you keep returning to it whenever your mind wanders. The wandering is normal. The returning is the practice.</p>
+      <blockquote>"You don't have to be good at meditation. You just have to do it."</blockquote>
+      <h3>What to expect as a beginner</h3>
+      <p>Your mind will be noisy. You'll feel restless or bored. You'll wonder if you're doing it right. This is completely normal and happens to everyone, including experienced meditators. Noticing these things <em>is</em> meditation — you're training your awareness.</p>
+      <h3>Why bother?</h3>
+      <ul>
+        <li>Reduces stress and anxiety over time</li>
+        <li>Improves focus and concentration</li>
+        <li>Helps you respond to situations rather than react</li>
+        <li>Builds self-awareness and emotional regulation</li>
+      </ul>
+      <h3>Your first practice</h3>
+      <p>In this session we'll do a simple 5-minute breathing exercise. Just follow the orb: breathe in as it expands, breathe out as it contracts. If your mind wanders (it will), gently bring it back. No judgment.</p>
+    `,
+    practiceInstruction: "Follow the orb. Breathe in as it expands, out as it contracts. When thoughts arise, notice them and gently return to the breath."
+  },
+  {
+    title: "The Breath as Your Anchor",
+    tagline: "Finding your home base",
+    duration: 7,
+    breathPattern: { inhale: 4, hold: 0, exhale: 6, label: "Relaxing breath — 4 in, 6 out" },
+    medal: "⚓",
+    completionTitle: "You found your anchor.",
+    completionBody: "The breath is always with you. Any time life feels overwhelming, you can return to it.",
+    lesson: `
+      <h3>Why the breath?</h3>
+      <p>Of all the things you could focus on, the breath is uniquely suited to meditation. It's always present — you don't need any equipment. It bridges the conscious and unconscious mind. And it's deeply connected to your nervous system: slow it down and you calm down.</p>
+      <h3>The technique: breath counting</h3>
+      <p>One of the oldest and most effective beginner techniques is counting your breaths. Here's how:</p>
+      <ul>
+        <li>Breathe in naturally</li>
+        <li>As you breathe out, silently count "one"</li>
+        <li>Next out-breath: "two"</li>
+        <li>Continue to "ten", then start over at "one"</li>
+        <li>If you lose count, simply start again at "one" — no frustration</li>
+      </ul>
+      <h3>Where to feel the breath</h3>
+      <p>You can notice the breath at the tip of your nostrils (the cool air coming in, warm air going out), or at the rise and fall of your belly. Pick one spot and stay with it.</p>
+      <blockquote>"Every time you notice your mind has wandered and you bring it back, that is one mental rep. You are strengthening the mind."</blockquote>
+      <h3>Today's practice</h3>
+      <p>We'll use a 4-in, 6-out breathing pattern. The longer exhale activates your parasympathetic nervous system — your body's rest-and-digest mode. While you breathe, silently count each exhale from 1 to 10, then restart.</p>
+    `,
+    practiceInstruction: "4 counts in, 6 counts out. Count each exhale silently: 1 to 10, then restart. When you lose count, simply return to 1."
+  },
+  {
+    title: "The Body Scan",
+    tagline: "Reconnecting with physical sensation",
+    duration: 8,
+    breathPattern: { inhale: 5, hold: 2, exhale: 5, label: "Balanced breath — 5 in, 2 hold, 5 out" },
+    medal: "🧘",
+    completionTitle: "You're back in your body.",
+    completionBody: "We spend so much time in our heads. The body scan brings you home.",
+    lesson: `
+      <h3>Getting out of your head</h3>
+      <p>Most of us live in our thoughts — planning, remembering, worrying. We rarely notice what's actually happening in our bodies right now. The body scan changes that.</p>
+      <h3>How to do a body scan</h3>
+      <p>Starting from the top of your head and moving slowly down to your toes, you systematically bring your attention to each part of your body. You're not trying to relax each part (though that may happen) — you're simply <em>noticing</em> whatever is there.</p>
+      <ul>
+        <li>Is there tension? Warmth? Tingling? Numbness?</li>
+        <li>There's no "right" answer — you're just observing</li>
+        <li>If you feel nothing in a region, that's fine — move on</li>
+      </ul>
+      <h3>Why this matters</h3>
+      <p>The body scan trains you to notice subtle sensations. This skill becomes crucial later when you use the body to process emotions — you'll learn to feel where anxiety, sadness, or joy lives in your body before you even name them.</p>
+      <blockquote>"The body is the unconscious mind." — Candace Pert</blockquote>
+      <h3>Today's practice</h3>
+      <p>During today's session, slowly scan your body from head to toe. The breathing orb will help you stay grounded. Move through: scalp → face → neck → shoulders → chest → belly → arms → hands → hips → legs → feet.</p>
+    `,
+    practiceInstruction: "Slowly scan from head to toe. Scalp → face → neck → shoulders → chest → belly → arms → hands → hips → legs → feet. Just notice, don't judge."
+  },
+  {
+    title: "Working with Your Thoughts",
+    tagline: "You are not your thoughts",
+    duration: 10,
+    breathPattern: { inhale: 4, hold: 4, exhale: 4, label: "Box breathing — 4 counts each phase" },
+    medal: "🌤",
+    completionTitle: "The sky doesn't become the clouds.",
+    completionBody: "You are the awareness beneath your thoughts, not the thoughts themselves.",
+    lesson: `
+      <h3>The nature of the thinking mind</h3>
+      <p>Research suggests the average person has 6,000+ thoughts per day. The mind is a thought-generating machine — it's what it evolved to do. You cannot stop thoughts, and you don't need to.</p>
+      <h3>Thoughts are not facts</h3>
+      <p>Just because your mind produces a thought doesn't make it true. "I'm a failure," "Something bad will happen," "I can't do this" — these are mental events, not reality. Meditation helps you see thoughts as thoughts, not truth.</p>
+      <h3>The labeling technique</h3>
+      <p>When a thought arises, gently name what type it is:</p>
+      <ul>
+        <li>"Planning" — when you're scheming about the future</li>
+        <li>"Worrying" — when you're rehearsing bad outcomes</li>
+        <li>"Remembering" — when you're replaying the past</li>
+        <li>"Judging" — when you're evaluating yourself or others</li>
+      </ul>
+      <p>The moment you label a thought, you create a tiny gap between you and it. In that gap lies freedom.</p>
+      <blockquote>"Between stimulus and response there is a space. In that space is our power to choose." — Viktor Frankl</blockquote>
+      <h3>Today's practice</h3>
+      <p>We'll use box breathing (4-4-4-4) to slow the mind. When thoughts arise, silently label them: "planning," "worrying," "remembering." Then return to the breath. You're not fighting thoughts — just noticing them with curiosity.</p>
+    `,
+    practiceInstruction: "Breathe in 4, hold 4, out 4, hold 4. When thoughts arise, silently label them: 'planning,' 'worrying,' 'remembering.' Then gently return."
+  },
+  {
+    title: "The Power of the Senses",
+    tagline: "Grounding yourself in the present moment",
+    duration: 10,
+    breathPattern: { inhale: 4, hold: 0, exhale: 6, label: "Calming breath — 4 in, 6 out" },
+    medal: "🌿",
+    completionTitle: "The present moment is always available.",
+    completionBody: "Your senses are doorways to now. They can never take you to the past or future.",
+    lesson: `
+      <h3>The senses as anchor points</h3>
+      <p>The thinking mind lives in the past and future. But your senses only ever operate in the <em>present</em>. You can't smell yesterday or taste tomorrow. This makes sensory awareness a powerful tool for arriving in the now.</p>
+      <h3>The 5-4-3-2-1 technique</h3>
+      <p>This grounding technique is used by therapists worldwide for anxiety and stress. It works by occupying the senses with direct experience:</p>
+      <ul>
+        <li><strong>5 things you can see</strong> — look around, notice details</li>
+        <li><strong>4 things you can physically feel</strong> — chair beneath you, fabric, air temperature</li>
+        <li><strong>3 things you can hear</strong> — nearby and distant sounds</li>
+        <li><strong>2 things you can smell</strong> — or imagine two calming scents</li>
+        <li><strong>1 thing you can taste</strong> — whatever is present in your mouth</li>
+      </ul>
+      <h3>Sound as meditation object</h3>
+      <p>Instead of (or alongside) the breath, sounds make an excellent meditation focus. You don't try to identify or judge sounds — you simply notice them arising and fading, like waves. You are the ocean; sounds are just waves on the surface.</p>
+      <blockquote>"The present moment always will have been." — Eckhart Tolle</blockquote>
+      <h3>Today's practice</h3>
+      <p>For the first half of today, run through the 5-4-3-2-1 exercise slowly. For the second half, let go of the technique and simply listen — noticing whatever sounds arise and pass, without naming or judging them.</p>
+    `,
+    practiceInstruction: "First: notice 5 things you see, 4 you feel, 3 you hear, 2 you smell, 1 you taste. Then: simply listen to sounds arising and fading."
+  },
+  {
+    title: "Loving-Kindness Meditation",
+    tagline: "Opening the heart",
+    duration: 12,
+    breathPattern: { inhale: 5, hold: 0, exhale: 7, label: "Heart breath — 5 in, 7 out" },
+    medal: "❤️",
+    completionTitle: "The heart has no limited supply.",
+    completionBody: "Kindness toward yourself is not selfishness — it's the foundation of kindness toward others.",
+    lesson: `
+      <h3>What is Metta?</h3>
+      <p>Loving-kindness (Metta) meditation is a practice of deliberately cultivating warm wishes for yourself and others. It might feel awkward at first — many of us are better at criticizing ourselves than being kind. That's exactly why this practice matters.</p>
+      <h3>The phrases</h3>
+      <p>You'll silently repeat variations of four phrases, first for yourself, then expanding outward:</p>
+      <ul>
+        <li>"May I be happy."</li>
+        <li>"May I be healthy."</li>
+        <li>"May I be safe."</li>
+        <li>"May I live with ease."</li>
+      </ul>
+      <h3>The expanding circles</h3>
+      <p>After yourself, you extend these wishes to:</p>
+      <ul>
+        <li>Someone you love easily (a friend, pet, mentor)</li>
+        <li>A neutral person (someone you see but don't know)</li>
+        <li>A difficult person (someone you're in conflict with)</li>
+        <li>All beings everywhere</li>
+      </ul>
+      <p>You don't have to <em>feel</em> it immediately. Just intend it. The feeling grows with practice.</p>
+      <blockquote>"If your compassion does not include yourself, it is incomplete." — Jack Kornfield</blockquote>
+      <h3>Today's practice</h3>
+      <p>Begin with yourself. Breathe slowly and repeat the four phrases silently. Then bring to mind someone you love. Then a neutral person. Just yourself and two others is fine for today — no need to rush the full progression.</p>
+    `,
+    practiceInstruction: "Breathe slowly. Silently repeat: 'May I be happy. May I be healthy. May I be safe. May I live with ease.' Then extend the same to someone you love."
+  },
+  {
+    title: "Navigating Distractions",
+    tagline: "Working skillfully with the wandering mind",
+    duration: 12,
+    breathPattern: { inhale: 4, hold: 2, exhale: 6, label: "Steadying breath — 4 in, 2 hold, 6 out" },
+    medal: "🧭",
+    completionTitle: "Getting lost is part of the practice.",
+    completionBody: "Every time you notice you've wandered and return, you get stronger. That's the whole game.",
+    lesson: `
+      <h3>Distraction is not failure</h3>
+      <p>If you've been frustrated that your mind keeps wandering, here's a reframe: a mind that wanders gives you more opportunities to practice returning. More returns = more mental training. A distracted mind isn't bad at meditation — it's giving you exactly what you need.</p>
+      <h3>The RAIN technique</h3>
+      <p>When you get lost in thought, emotion, or sensation, try RAIN:</p>
+      <ul>
+        <li><strong>R — Recognize</strong>: Notice what is happening. "Oh, I'm anxious."</li>
+        <li><strong>A — Allow</strong>: Let it be there. Don't fight it or push it away.</li>
+        <li><strong>I — Investigate</strong>: Where do you feel it in the body? What does it actually feel like?</li>
+        <li><strong>N — Non-identification</strong>: This feeling is happening, but it is not you. "There is anxiety here" instead of "I am anxious."</li>
+      </ul>
+      <h3>Common distractions and what to do</h3>
+      <ul>
+        <li><strong>Sleepiness:</strong> Open your eyes slightly, sit up straighter, or take a deep breath</li>
+        <li><strong>Physical discomfort:</strong> Notice it mindfully; move slowly if needed, without guilt</li>
+        <li><strong>Strong emotions:</strong> Use RAIN — don't push them away, don't get lost in them</li>
+        <li><strong>Noise:</strong> Let sounds be part of the practice; they're not interruptions</li>
+      </ul>
+      <blockquote>"A wandering mind is not a failure. The noticing is the success."</blockquote>
+      <h3>Today's practice</h3>
+      <p>Sit with the breath. Each time you notice distraction — of any kind — mentally note it: "wandering." Then return. Try to catch the moment of distraction as early as possible, before the thought-train has left the station.</p>
+    `,
+    practiceInstruction: "Sit with the breath. When distraction arises, silently note 'wandering,' then gently return. Every return is a success — no matter how many times it takes."
+  },
+  {
+    title: "Equanimity & Acceptance",
+    tagline: "Finding peace with what is",
+    duration: 15,
+    breathPattern: { inhale: 6, hold: 0, exhale: 8, label: "Deep release breath — 6 in, 8 out" },
+    medal: "⚖️",
+    completionTitle: "Peace is not the absence of difficulty.",
+    completionBody: "Equanimity means you can be moved without being swept away. That's real strength.",
+    lesson: `
+      <h3>The radical idea of acceptance</h3>
+      <p>Acceptance doesn't mean approval. It doesn't mean giving up. It means clearly seeing what is happening without adding layers of resistance. Suffering often comes not from pain itself, but from fighting against the pain.</p>
+      <h3>Pain vs. suffering</h3>
+      <p>Meditators sometimes describe this as: Pain × Resistance = Suffering. Physical or emotional pain may be unavoidable, but the extra suffering we create by wishing things were different — that's optional.</p>
+      <h3>Equanimity in practice</h3>
+      <p>Equanimity is the ability to experience both pleasure and pain without being controlled by either. You're not detached or cold — you're stable. Like a deep lake: the surface may ripple, but the depths are still.</p>
+      <ul>
+        <li>Notice when you're adding "and this shouldn't be happening" to your experience</li>
+        <li>Try replacing that with "this is what is happening right now"</li>
+        <li>This isn't giving up — it's freeing energy to respond wisely instead of react</li>
+      </ul>
+      <blockquote>"The curious paradox is that when I accept myself just as I am, then I can change." — Carl Rogers</blockquote>
+      <h3>Sitting with discomfort</h3>
+      <p>Today's practice is longer — 15 minutes. You may feel restless, bored, or physically uncomfortable. Rather than immediately shifting, try staying with the discomfort for a few breaths. Investigate it. Where is it? Does it move? Does it change? Often, discomfort lessens when you stop fighting it.</p>
+    `,
+    practiceInstruction: "Breathe slowly and deeply. If discomfort or restlessness arises, stay with it for a few breaths. Notice it without adding resistance. 'This is what is here right now.'"
+  },
+  {
+    title: "Mindfulness Beyond the Cushion",
+    tagline: "Bringing awareness into daily life",
+    duration: 10,
+    breathPattern: { inhale: 4, hold: 0, exhale: 4, label: "Natural breath — easy and effortless" },
+    medal: "🚶",
+    completionTitle: "Every moment is practice.",
+    completionBody: "You don't need to be sitting on a cushion to meditate. Life itself is the teacher.",
+    lesson: `
+      <h3>Formal vs. informal practice</h3>
+      <p><strong>Formal practice</strong> is sitting down deliberately to meditate. <strong>Informal practice</strong> is bringing mindful awareness to ordinary activities — washing dishes, walking, eating, listening. Both are meditation.</p>
+      <h3>Walking meditation</h3>
+      <p>Walking meditation brings the same attentiveness as sitting — just to the body in motion. Try this:</p>
+      <ul>
+        <li>Walk more slowly than usual, indoors or outdoors</li>
+        <li>Feel each footstep: heel landing, weight shifting, toes pushing off</li>
+        <li>Coordinate breath with steps if it feels natural</li>
+        <li>When the mind wanders, feel the feet — always available</li>
+      </ul>
+      <h3>Mindful daily activities</h3>
+      <p>Choose one activity each day to do mindfully — fully present, not multitasking:</p>
+      <ul>
+        <li><strong>Mindful eating:</strong> No screens; notice flavors, textures, pace</li>
+        <li><strong>Mindful listening:</strong> When someone speaks, give them your full attention</li>
+        <li><strong>Mindful transitions:</strong> Take 3 breaths before starting any new task</li>
+      </ul>
+      <blockquote>"Before enlightenment: chop wood, carry water. After enlightenment: chop wood, carry water." — Zen proverb</blockquote>
+      <h3>Today's practice</h3>
+      <p>After today's sitting practice, take a 5-minute mindful walk — even just around the room. Feel every step. Notice the shift in awareness that comes from moving slowly and deliberately.</p>
+    `,
+    practiceInstruction: "Sit with easy, natural breathing. After this session, take a 5-minute mindful walk. Feel each step: heel, weight shift, push off. The feet are always here."
+  },
+  {
+    title: "Building Your Daily Practice",
+    tagline: "Making meditation a lifelong habit",
+    duration: 15,
+    breathPattern: { inhale: 5, hold: 3, exhale: 7, label: "Full practice breath — 5 in, 3 hold, 7 out" },
+    medal: "🌟",
+    completionTitle: "You are a meditator.",
+    completionBody: "Not someone who 'tried meditation once.' A meditator. You've done the work. Keep going.",
+    lesson: `
+      <h3>Congratulations on reaching Session 10</h3>
+      <p>You've learned the core techniques: breath awareness, body scanning, thought labeling, loving-kindness, equanimity, and informal mindfulness. Now the real question is: how do you make this stick?</p>
+      <h3>The science of habit</h3>
+      <p>Habits follow a loop: <em>cue → routine → reward</em>. For meditation:</p>
+      <ul>
+        <li><strong>Cue:</strong> The same time and place each day (morning is most popular)</li>
+        <li><strong>Routine:</strong> Your meditation practice</li>
+        <li><strong>Reward:</strong> The clarity, calm, and groundedness that follow</li>
+      </ul>
+      <h3>Start small, go long</h3>
+      <p>Research consistently shows that consistency beats duration. 10 minutes every day beats 60 minutes once a week. Start with whatever you'll actually do, and let it grow organically.</p>
+      <h3>When you miss a day</h3>
+      <p>Missing one day is normal. Missing two is the start of a new habit — the habit of not meditating. When you miss a day, don't make it mean anything. Just sit tomorrow. The path of meditation is not a straight line upward; it spirals.</p>
+      <h3>What to practice going forward</h3>
+      <ul>
+        <li><strong>Weeks 1-4:</strong> 10 minutes daily of basic breath awareness</li>
+        <li><strong>Month 2:</strong> Add loving-kindness one day per week</li>
+        <li><strong>Month 3+:</strong> Explore longer sits (20-30 min), a local class, or guided apps</li>
+      </ul>
+      <blockquote>"Meditate for 20 minutes a day — unless you're too busy, in which case meditate for an hour." — Old Zen saying</blockquote>
+      <h3>Your final practice</h3>
+      <p>This last session uses everything you've learned. Begin with breath awareness, move into a body scan, label any thoughts that arise, send loving-kindness to yourself and others, and close with an intention for your practice going forward.</p>
+    `,
+    practiceInstruction: "Your complete practice: 3 min breath awareness → 4 min body scan → 4 min thought labeling → 4 min loving-kindness. Close with an intention for your daily practice."
+  }
+];
+
+// ── State ──────────────────────────────────────────────────
+const STORAGE_KEY = "mindful_journey_progress";
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : { completed: [] };
+  } catch { return { completed: [] }; }
+}
+
+function saveProgress(progress) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+}
+
+let state = {
+  progress: loadProgress(),
+  currentSessionIndex: 0,
+  timerInterval: null,
+  secondsRemaining: 0,
+  isRunning: false,
+  breathPhase: "idle",
+  breathInterval: null
+};
+
+// ── Dashboard ──────────────────────────────────────────────
+function renderDashboard() {
+  const grid = document.getElementById("sessions-grid");
+  const completed = state.progress.completed;
+  const numDone = completed.length;
+  const pct = Math.round((numDone / SESSIONS.length) * 100);
+
+  document.getElementById("progress-fill").style.width = pct + "%";
+  document.getElementById("progress-label").textContent =
+    numDone + " of " + SESSIONS.length + " sessions complete";
+
+  grid.innerHTML = "";
+  SESSIONS.forEach((s, i) => {
+    const isDone = completed.includes(i);
+    const isNext = !isDone && (i === 0 || completed.includes(i - 1));
+    const isLocked = !isDone && !isNext;
+
+    let statusLabel = isLocked ? "Locked" : isDone ? "Complete ✓" : "Begin →";
+    let cardClass = isDone ? "completed" : isNext ? "active-next" : "locked";
+
+    const card = document.createElement("div");
+    card.className = "session-card " + cardClass;
+    card.innerHTML = `
+      <div class="session-num">${isDone ? "✓" : i + 1}</div>
+      <div class="session-info">
+        <h3>Session ${i + 1}: ${s.title}</h3>
+        <p>${s.tagline}</p>
+      </div>
+      <span class="session-badge">${statusLabel}</span>
+    `;
+    if (!isLocked) {
+      card.onclick = () => openSession(i);
+    }
+    grid.appendChild(card);
+  });
+}
+
+function showDashboard() {
+  stopAll();
+  document.getElementById("back-btn").style.display = "none";
+  setScreen("dashboard");
+  renderDashboard();
+}
+
+// ── Session ────────────────────────────────────────────────
+function openSession(index) {
+  stopAll();
+  state.currentSessionIndex = index;
+  const s = SESSIONS[index];
+
+  document.getElementById("back-btn").style.display = "inline-block";
+  document.getElementById("s-tag").textContent = "Session " + (index + 1) + " of " + SESSIONS.length;
+  document.getElementById("s-title").textContent = s.title;
+  document.getElementById("s-meta").textContent = s.tagline + " · " + s.duration + "-min practice";
+  document.getElementById("s-lesson").innerHTML = s.lesson;
+  document.getElementById("p-duration").textContent = s.duration + " minutes";
+  document.getElementById("p-instruction").textContent = s.practiceInstruction;
+
+  showPhase("lesson");
+  setScreen("session");
+}
+
+function startPractice() {
+  const s = SESSIONS[state.currentSessionIndex];
+  state.secondsRemaining = s.duration * 60;
+  state.isRunning = false;
+
+  updateTimerDisplay();
+  document.getElementById("practice-btn").textContent = "Start";
+  resetOrb();
+
+  showPhase("practice");
+}
+
+function togglePractice() {
+  if (state.isRunning) {
+    pausePractice();
+  } else {
+    resumePractice();
+  }
+}
+
+function resumePractice() {
+  state.isRunning = true;
+  document.getElementById("practice-btn").textContent = "Pause";
+
+  state.timerInterval = setInterval(() => {
+    state.secondsRemaining--;
+    updateTimerDisplay();
+    if (state.secondsRemaining <= 0) {
+      finishPractice();
+    }
+  }, 1000);
+
+  startBreathCycle();
+}
+
+function pausePractice() {
+  state.isRunning = false;
+  document.getElementById("practice-btn").textContent = "Resume";
+  clearInterval(state.timerInterval);
+  stopBreathCycle();
+}
+
+function skipPractice() {
+  stopAll();
+  finishPractice();
+}
+
+function finishPractice() {
+  stopAll();
+  markSessionComplete(state.currentSessionIndex);
+  showCompletionScreen();
+}
+
+function showCompletionScreen() {
+  const s = SESSIONS[state.currentSessionIndex];
+  const isLast = state.currentSessionIndex === SESSIONS.length - 1;
+
+  document.getElementById("complete-medal").textContent = s.medal;
+  document.getElementById("complete-title").textContent = s.completionTitle;
+  document.getElementById("complete-body").textContent = s.completionBody;
+
+  const nextBtn = document.getElementById("next-session-btn");
+  if (isLast) {
+    nextBtn.textContent = "See your achievement →";
+    nextBtn.onclick = () => setScreen("done");
+  } else {
+    nextBtn.textContent = "Next session →";
+    nextBtn.onclick = goNext;
+  }
+
+  showPhase("complete");
+}
+
+function goNext() {
+  const next = state.currentSessionIndex + 1;
+  if (next < SESSIONS.length) {
+    openSession(next);
+  } else {
+    setScreen("done");
+  }
+}
+
+function markSessionComplete(index) {
+  if (!state.progress.completed.includes(index)) {
+    state.progress.completed.push(index);
+    saveProgress(state.progress);
+  }
+}
+
+// ── Breathing animation ────────────────────────────────────
+function startBreathCycle() {
+  const s = SESSIONS[state.currentSessionIndex];
+  const { inhale, hold, exhale } = s.breathPattern;
+
+  function runPhase(phase) {
+    if (!state.isRunning) return;
+    const orb = document.getElementById("breath-orb");
+    const label = document.getElementById("breath-label");
+    orb.className = "breath-orb";
+
+    if (phase === "in") {
+      orb.style.setProperty("--inhale-dur", inhale + "s");
+      requestAnimationFrame(() => { orb.classList.add("breathing-in"); });
+      label.textContent = "Breathe in…";
+      animateCount(inhale, () => {
+        if (hold > 0) runPhase("hold");
+        else runPhase("out");
+      });
+    } else if (phase === "hold") {
+      orb.classList.add("breathing-hold");
+      label.textContent = "Hold…";
+      animateCount(hold, () => runPhase("out"));
+    } else {
+      orb.style.setProperty("--exhale-dur", exhale + "s");
+      requestAnimationFrame(() => { orb.classList.add("breathing-out"); });
+      label.textContent = "Breathe out…";
+      animateCount(exhale, () => runPhase("in"));
+    }
+  }
+
+  runPhase("in");
+}
+
+let breathCountTimeout = null;
+
+function animateCount(seconds, callback) {
+  const countEl = document.getElementById("breath-count");
+  let remaining = seconds;
+
+  function tick() {
+    if (!state.isRunning) return;
+    countEl.textContent = remaining + "s";
+    if (remaining <= 0) {
+      callback();
+      return;
+    }
+    remaining--;
+    breathCountTimeout = setTimeout(tick, 1000);
+  }
+  tick();
+}
+
+function stopBreathCycle() {
+  clearTimeout(breathCountTimeout);
+  document.getElementById("breath-label").textContent = "";
+  document.getElementById("breath-count").textContent = "";
+  resetOrb();
+}
+
+function resetOrb() {
+  const orb = document.getElementById("breath-orb");
+  orb.className = "breath-orb";
+}
+
+// ── Timer ──────────────────────────────────────────────────
+function updateTimerDisplay() {
+  const m = Math.floor(state.secondsRemaining / 60);
+  const s = state.secondsRemaining % 60;
+  document.getElementById("timer-display").textContent =
+    String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+}
+
+// ── Helpers ────────────────────────────────────────────────
+function stopAll() {
+  state.isRunning = false;
+  clearInterval(state.timerInterval);
+  clearTimeout(breathCountTimeout);
+  state.timerInterval = null;
+  breathCountTimeout = null;
+}
+
+function setScreen(name) {
+  document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+  document.getElementById("screen-" + name).classList.add("active");
+}
+
+function showPhase(name) {
+  ["lesson", "practice", "complete"].forEach(p => {
+    document.getElementById("phase-" + p).style.display = p === name ? "block" : "none";
+  });
+}
+
+function resetCourse() {
+  state.progress = { completed: [] };
+  saveProgress(state.progress);
+  showDashboard();
+}
+
+// ── Init ───────────────────────────────────────────────────
+showDashboard();
+</script>
+</body>
+</html>
